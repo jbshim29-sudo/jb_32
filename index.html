@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인스타 캐러셀 카드 생성기</title>
+<style>
+  :root {
+    --bg: #131117;
+    --surface: #1b1822;
+    --surface-2: #241f2e;
+    --field: #2a2436;
+    --border: #352e42;
+    --border-2: #443a54;
+    --text: #f3eff8;
+    --muted: #a49bb3;
+    --muted-2: #7d7590;
+    --accent: #a06bff;
+    --accent-ink: #ffffff;
+    --ig: linear-gradient(120deg, #feda75, #fa7e1e 25%, #d62976 55%, #962fbf 80%, #4f5bd5);
+    --shadow: 0 18px 50px rgba(0,0,0,.45);
+    --radius: 16px;
+  }
+  :root[data-theme="light"], body.light {
+    --bg: #f4f2f8;
+    --surface: #ffffff;
+    --surface-2: #faf8fd;
+    --field: #f1eef6;
+    --border: #e6e1ee;
+    --border-2: #d9d2e6;
+    --text: #1e1a26;
+    --muted: #6c6480;
+    --muted-2: #948ca8;
+    --accent: #7b46f0;
+    --shadow: 0 18px 44px rgba(80,40,140,.16);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(60% 40% at 12% -5%, rgba(160,107,255,.18), transparent 60%),
+      radial-gradient(50% 40% at 100% 0%, rgba(214,41,118,.14), transparent 55%);
+  }
+
+  /* ---------- 헤더 ---------- */
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 20px clamp(18px, 4vw, 40px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px; flex: none;
+    background: var(--ig); display: grid; place-items: center;
+    font-size: 20px; box-shadow: 0 6px 18px rgba(214,41,118,.35);
+  }
+  .brand h1 { font-size: 18px; margin: 0; letter-spacing: -.02em; }
+  .brand p { margin: 0; font-size: 12.5px; color: var(--muted); }
+  header .spacer { flex: 1; }
+  .theme-btn {
+    border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text);
+    border-radius: 20px; padding: 8px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  .theme-btn:hover { border-color: var(--accent); }
+
+  /* ---------- 레이아웃 ---------- */
+  .layout {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+    gap: clamp(18px, 3vw, 34px);
+    max-width: 1240px; margin: 0 auto;
+    padding: clamp(20px, 3vw, 36px) clamp(18px, 4vw, 40px) 80px;
+    align-items: start;
+  }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ---------- 스텝 카드 ---------- */
+  .step { margin-bottom: 26px; }
+  .step-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .step-num {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    background: var(--accent); color: var(--accent-ink);
+  }
+  .step-head h2 { font-size: 16px; margin: 0; letter-spacing: -.01em; }
+  .step-head .sub { font-size: 12.5px; color: var(--muted); margin-left: 2px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+
+  /* ---------- 폼 ---------- */
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+  label b { color: var(--accent); font-weight: 700; }
+
+  .input, select, textarea {
+    width: 100%; font-family: inherit; color: var(--text);
+    background: var(--field); border: 1.5px solid transparent;
+    border-radius: 12px; padding: 14px 16px; font-size: 15px;
+    transition: border-color .15s, background .15s;
+  }
+  .input.big { font-size: 18px; padding: 17px 18px; font-weight: 600; }
+  textarea { resize: vertical; line-height: 1.4; }
+  .input::placeholder, textarea::placeholder { color: var(--muted-2); font-weight: 400; }
+  .input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); background: var(--surface-2); }
+  select { appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a49bb3' stroke-width='2.5' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat; background-position: right 14px center; padding-right: 42px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 460px) { .grid2 { grid-template-columns: 1fr; } }
+
+  /* 슬라이더 */
+  .range-row { display: flex; align-items: center; gap: 14px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; height: 6px; border-radius: 6px; flex: 1;
+    background: var(--field); cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 2px 6px rgba(0,0,0,.35);
+  }
+  .count-badge {
+    min-width: 60px; text-align: center; font-weight: 700; font-size: 15px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px;
+  }
+
+  /* 버튼 */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+  .btn-row.center { justify-content: center; }
+  button.btn {
+    font-family: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+    border-radius: 12px; padding: 13px 20px; border: 1.5px solid var(--border-2);
+    background: var(--surface-2); color: var(--text); transition: transform .05s, filter .15s, border-color .15s;
+  }
+  button.btn:hover { border-color: var(--accent); }
+  button.btn:active { transform: translateY(1px); }
+  button.btn:disabled { opacity: .55; cursor: not-allowed; }
+  button.btn.primary {
+    border: none; color: #fff; padding: 14px 22px; font-size: 15px;
+    background: linear-gradient(120deg, #a06bff, #d62976);
+    box-shadow: 0 8px 22px rgba(160,107,255,.35);
+  }
+  button.btn.primary:hover { filter: brightness(1.06); }
+  .muted { color: var(--muted); font-size: 13px; }
+
+  /* ---------- 카드 편집기 ---------- */
+  #cardEditors { display: flex; flex-direction: column; gap: 12px; }
+  .editor {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 13px; padding: 14px;
+  }
+  .editor .eh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .editor .tag {
+    font-size: 12px; font-weight: 700; color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 15%, transparent); padding: 4px 10px; border-radius: 20px;
+  }
+  .editor .status { font-size: 11.5px; color: var(--muted); }
+  .editor label { font-size: 11.5px; margin: 10px 0 5px; }
+  .editor textarea, .editor .input { padding: 10px 12px; font-size: 14px; border-radius: 9px; }
+  .editor .mini-row { display: flex; gap: 8px; margin-top: 10px; }
+  button.mini {
+    font-family: inherit; font-size: 12.5px; cursor: pointer; color: var(--text);
+    background: var(--field); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px;
+  }
+  button.mini:hover { border-color: var(--accent); }
+  .empty { color: var(--muted); font-size: 14px; padding: 8px 2px; }
+
+  /* ---------- 미리보기 (인스타 프레임) ---------- */
+  .preview-wrap { position: sticky; top: 20px; }
+  .phone {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 22px; padding: 14px; box-shadow: var(--shadow); max-width: 400px; margin: 0 auto;
+  }
+  .ig-top { display: flex; align-items: center; gap: 10px; padding: 4px 4px 12px; }
+  .ig-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--ig); flex: none; padding: 2px; }
+  .ig-avatar span { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--surface); }
+  .ig-name { font-size: 13.5px; font-weight: 600; }
+  .ig-top .dots3 { margin-left: auto; color: var(--muted); font-size: 18px; letter-spacing: 1px; }
+
+  .stage { position: relative; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 4/5; }
+  .stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stage .placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+  .nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(0,0,0,.45); color: #fff; font-size: 22px; line-height: 1;
+    display: grid; place-items: center; backdrop-filter: blur(4px);
+  }
+  .nav:hover { background: rgba(0,0,0,.65); }
+  .nav.prev { left: 10px; } .nav.next { right: 10px; }
+
+  .ig-actions { display: flex; align-items: center; gap: 16px; padding: 12px 4px 4px; font-size: 20px; }
+  .ig-actions .fill { flex: 1; }
+  .dots { display: flex; gap: 6px; justify-content: center; padding: 4px 0 2px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-2); border: none; padding: 0; cursor: pointer; }
+  .dot.active { background: var(--accent); width: 20px; border-radius: 4px; }
+
+  .dl-row { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+
+  .hint-card {
+    margin: 18px auto 0; max-width: 400px; font-size: 12.5px; color: var(--muted);
+    background: var(--surface); border: 1px dashed var(--border-2); border-radius: 12px; padding: 12px 14px;
+  }
+
+  /* 토스트 */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-2);
+    padding: 13px 20px; border-radius: 12px; font-size: 14px; box-shadow: var(--shadow);
+    max-width: 84vw; z-index: 50;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">📸</div>
+    <div class="brand">
+      <h1>인스타 캐러셀 카드 생성기</h1>
+      <p>세로 4:5 · 1080×1350 · 5~10장 · 완전 무료</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="theme-btn" id="themeToggle">🌗 테마</button>
+  </header>
+
+  <main class="layout">
+    <!-- ============ 왼쪽: 컨트롤 ============ -->
+    <div class="controls">
+      <!-- STEP 1 -->
+      <div class="step">
+        <div class="step-head"><span class="step-num">1</span><h2>브리핑</h2><span class="sub">무엇을 만들까요?</span></div>
+        <div class="card">
+          <div class="field">
+            <label for="brief">주제 / 내용 <b>*</b></label>
+            <input id="brief" class="input big" type="text" placeholder="예: 가을 홈카페 레시피 5가지">
+          </div>
+          <div class="field">
+            <label for="style">스타일 <span class="muted">(문구 참고용, 선택)</span></label>
+            <input id="style" class="input" type="text" placeholder="예: 따뜻한 파스텔, 미니멀">
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="tone">톤</label>
+              <select id="tone">
+                <option value="친근하고 캐주얼한">친근 / 캐주얼</option>
+                <option value="전문적이고 신뢰감 있는">전문 / 신뢰</option>
+                <option value="감성적이고 잔잔한">감성 / 잔잔</option>
+                <option value="위트있고 유쾌한">위트 / 유쾌</option>
+                <option value="정보 전달 위주의 깔끔한">정보 / 깔끔</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="count">카드 수</label>
+              <div class="range-row">
+                <input id="count" type="range" min="5" max="10" value="6">
+                <span class="count-badge"><b id="countVal">6</b>장</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div class="step">
+        <div class="step-head"><span class="step-num">2</span><h2>배경 디자인</h2><span class="sub">무료 · 즉시 생성</span></div>
+        <div class="card">
+          <div class="field">
+            <label for="bgDesc">배경 내용/분위기 직접 쓰기 <span class="muted">(예: 엄마와 아이, 따뜻한 수채화 만화풍 · 저녁 노을 · 차분한 밤)</span></label>
+            <input id="bgDesc" class="input" type="text" placeholder="원하는 그림/느낌을 자유롭게 적어보세요. 예: 엄마와 아이의 뒷모습, AI 만화처럼">
+            <div class="btn-row" style="margin-top:12px">
+              <button id="genAI" class="btn">🖼️ 이 내용으로 AI 그림 배경 만들기</button>
+              <span class="muted" id="aiStatus"></span>
+            </div>
+            <p class="muted" style="margin:10px 0 0; font-size:12px; line-height:1.5">
+              🖼️ AI 그림은 <b>무료</b>지만 인터넷이 필요하고, <b>내 PC에서 index.html을 더블클릭</b>해 열었을 때만 떠요
+              (claude.ai 미리보기에선 차단됨). 글만 적고 위 버튼을 누르면 카드마다 그림이 생성됩니다.
+            </p>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="bgStyle">배경 스타일</label>
+              <select id="bgStyle">
+                <option value="random">🎲 랜덤 (카드마다 다양하게)</option>
+                <option value="gradient">그라디언트</option>
+                <option value="mesh">메쉬 (부드러운 번짐)</option>
+                <option value="waves">물결</option>
+                <option value="dots">도트</option>
+                <option value="blobs">블롭 (동그란 형태)</option>
+                <option value="diagonal">대각 스트라이프</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="palette">색 테마</label>
+              <select id="palette"><option value="random">🎲 랜덤</option></select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="genCopy" class="btn primary">✨ 구성 생성</button>
+            <button id="loadJson" class="btn">📄 JSON 불러오기</button>
+            <input id="jsonFile" type="file" accept=".json" hidden>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div class="step">
+        <div class="step-head"><span class="step-num">3</span><h2>카드 편집</h2><span class="sub">문구를 다듬어요</span></div>
+        <div class="card">
+          <p class="empty" id="editHint">위에서 <b>구성 생성</b>을 누르면 카드별 편집 칸이 여기에 나타납니다.</p>
+          <div id="cardEditors"></div>
+          <div class="btn-row" id="imageActions" hidden>
+            <button id="genAllImages" class="btn">🎨 배경 전체 생성</button>
+            <button id="reshuffle" class="btn">🔀 배경 다시 섞기</button>
+            <span class="muted" id="genStatus"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 오른쪽: 미리보기 ============ -->
+    <div class="preview-wrap">
+      <div class="phone">
+        <div class="ig-top">
+          <div class="ig-avatar"><span></span></div>
+          <div class="ig-name">my_account</div>
+          <div class="dots3">⋯</div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="placeholder" id="placeholder">카드가 여기에 표시됩니다</div>
+          <button class="nav prev" id="prev" aria-label="이전">‹</button>
+          <button class="nav next" id="next" aria-label="다음">›</button>
+        </div>
+        <div class="ig-actions">
+          <span>♡</span><span>💬</span><span>➤</span><span class="fill"></span><span>🔖</span>
+        </div>
+        <div class="dots" id="dots"></div>
+      </div>
+
+      <div class="dl-row" id="downloadActions" hidden>
+        <button id="dlOne" class="btn">⬇️ 이 카드 PNG</button>
+        <button id="dlAll" class="btn primary">⬇️ 전체 저장 (ZIP)</button>
+      </div>
+
+      <div class="hint-card">
+        💡 저장한 <code>card_1.png … </code> 를 인스타 새 게시물에서 여러 장 선택하면 캐러셀이 돼요.
+        <b>더블클릭만으로</b> 동작하고 인터넷·비용 모두 필요 없습니다.
+      </div>
+
+      <canvas id="renderCanvas" width="1080" height="1350" hidden></canvas>
+    </div>
+  </main>
+
+  <div id="toast" hidden></div>
+
+<script>
+"use strict";
+
+// ===================================================================
+// 상태
+// ===================================================================
+let cards = [];
+let current = 0;
+const $ = (id) => document.getElementById(id);
+
+const PALETTES = [
+  { name: "선셋",       colors: ["#FF9A8B", "#FF6A88", "#FF99AC"] },
+  { name: "파스텔 피치", colors: ["#FFE0C7", "#FFB4A2", "#E5989B"] },
+  { name: "라벤더",     colors: ["#C3AED6", "#8E7CC3", "#6A4C93"] },
+  { name: "민트",       colors: ["#A8E6CF", "#56C596", "#3B8C7E"] },
+  { name: "오션",       colors: ["#89F7FE", "#4E9FD6", "#2B5876"] },
+  { name: "딥블루",     colors: ["#4E4376", "#2B5876", "#1B2A4A"] },
+  { name: "크림 브라운", colors: ["#F5E6CA", "#E6CCB2", "#B08968"] },
+  { name: "포레스트",   colors: ["#96E6A1", "#4CA1AF", "#2C5364"] },
+  { name: "체리",       colors: ["#FBD3E9", "#E96D9E", "#BB377D"] },
+  { name: "차콜",       colors: ["#3A3D46", "#2A2D34", "#1A1C21"] },
+  { name: "골드 나이트", colors: ["#F7B733", "#C86D3C", "#4A2C1A"] },
+  { name: "베리",       colors: ["#C471ED", "#7B4397", "#43225B"] },
+];
+const BG_STYLES = ["gradient", "mesh", "waves", "dots", "blobs", "diagonal"];
+const STYLE_KO = { gradient:"그라디언트", mesh:"메쉬", waves:"물결", dots:"도트", blobs:"블롭", diagonal:"대각" };
+const CANVAS_W = 1080, CANVAS_H = 1350;
+
+// ===================================================================
+// 유틸
+// ===================================================================
+function toast(msg, ms = 2600) {
+  const t = $("toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => (t.hidden = true), ms);
+}
+function rng(seed){let a=seed>>>0;return function(){a|=0;a=(a+0x6d2b79f5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+function hexToRgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255];}
+function hexA(h,a){const[r,g,b]=hexToRgb(h);return`rgba(${r},${g},${b},${a})`;}
+function shade(h,amt){const[r,g,b]=hexToRgb(h);const f=v=>Math.max(0,Math.min(255,Math.round(v+amt)));return`rgb(${f(r)},${f(g)},${f(b)})`;}
+function escapeHtml(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function escapeAttr(s){return escapeHtml(s).replace(/"/g,"&quot;");}
+
+async function api(path, body) {
+  const res = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) { const e = new Error(data.error || `요청 실패 (${res.status})`); e.code = data.code; throw e; }
+  return data;
+}
+
+// ===================================================================
+// 테마 토글
+// ===================================================================
+$("themeToggle").addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+});
+
+// ===================================================================
+// 팔레트 셀렉트 채우기
+// ===================================================================
+(function () {
+  const sel = $("palette");
+  PALETTES.forEach((p, i) => { const o = document.createElement("option"); o.value = String(i); o.textContent = p.name; sel.appendChild(o); });
+})();
+$("count").addEventListener("input", (e) => { $("countVal").textContent = e.target.value; });
+
+// ===================================================================
+// 구성 생성 (AI 문구 시도 → 실패 시 로컬 문구)
+// ===================================================================
+$("genCopy").addEventListener("click", async () => {
+  const brief = $("brief").value.trim();
+  if (!brief) { toast("주제를 입력해주세요."); $("brief").focus(); return; }
+  const count = parseInt($("count").value, 10);
+  const btn = $("genCopy"); btn.disabled = true; btn.textContent = "생성 중…";
+  try {
+    let list;
+    try {
+      const out = await api("/api/generate-copy", { brief, style: $("style").value.trim(), tone: $("tone").value, count });
+      list = out.cards || [];
+      toast(`AI 스토리로 카드 ${list.length}장을 만들었어요.`);
+    } catch (e) {
+      list = localCopy(brief, count);
+      toast("기승전결 뼈대만 채웠어요. 진짜 스토리는 Claude에게 요청하거나 무료 Gemini 키를 쓰세요.", 5200);
+    }
+    loadCards(list);
+    generateAllBackgrounds(false);
+  } finally { btn.disabled = false; btn.textContent = "✨ 구성 생성"; }
+});
+
+// 키 없이 쓰는 폴백: 기승전결 '뼈대'를 만들어 직접 편집하도록 안내
+function localCopy(brief, count) {
+  const base = brief.replace(/[\.。]?\s*(만들어줘|써줘|지어줘|해줘)\s*$/,"").trim() || brief;
+  const out = [];
+  // 기 - 승(count-3장) - 전 - 결 로 분배
+  const rise = Math.max(1, count - 3);
+  out.push({ headline: base, sub: "기 · 이야기의 시작 (여기를 눌러 직접 고쳐 쓰세요)" });
+  for (let i = 1; i <= rise; i++) out.push({ headline: `장면 ${i}`, sub: `승 · 감정을 쌓아가는 전개 ${i}` });
+  out.push({ headline: "마음이 뒤집히는 순간", sub: "전 · 절정 또는 전환" });
+  out.push({ headline: "그렇게 남은 여운", sub: "결 · 마무리 한마디" });
+  return out.slice(0, count);
+}
+
+// JSON 불러오기
+$("loadJson").addEventListener("click", () => $("jsonFile").click());
+$("jsonFile").addEventListener("change", (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.cards;
+      if (!Array.isArray(list) || !list.length) throw new Error("cards 배열이 없습니다.");
+      if (parsed.topic) $("brief").value = parsed.topic;
+      if (parsed.style) $("style").value = parsed.style;
+      if (parsed.bgDesc || parsed.style) $("bgDesc").value = parsed.bgDesc || parsed.style;
+      loadCards(list); generateAllBackgrounds(false);
+      toast(`JSON 에서 카드 ${cards.length}장을 불러왔어요.`);
+    } catch (err) { toast("JSON 파싱 오류: " + err.message, 5000); }
+  };
+  reader.readAsText(file); e.target.value = "";
+});
+
+function loadCards(list) {
+  cards = list.map((c) => ({ headline: c.headline || "", sub: c.sub || "", style: "gradient", palette: 0, seed: 1, hasBg: false, aiImg: null }));
+  current = 0;
+  renderEditors();
+  $("imageActions").hidden = cards.length === 0;
+  $("editHint").hidden = cards.length > 0;
+  renderPreview();
+}
+
+// ===================================================================
+// 배경 생성 (전부 로컬)
+// ===================================================================
+// 배경 분위기 텍스트 → 색/스타일 자동 매칭 (무료, 키워드 기반)
+const DESC_PALETTE = [
+  { kw:["노을","석양","선셋","일몰","황혼"], pal:0 },           // 선셋
+  { kw:["봄","화사","산뜻","연분홍"], pal:1 },                  // 파스텔 피치
+  { kw:["슬픔","슬프","그리움","아련","쓸쓸","우울","눈물"], pal:2 }, // 라벤더
+  { kw:["민트","상큼","연두","풋풋"], pal:3 },                  // 민트
+  { kw:["바다","바닷","오션","하늘","청량","시원","물","여름"], pal:4 }, // 오션
+  { kw:["밤","야경","새벽","깊은","차분","고요","고독"], pal:5 },   // 딥블루
+  { kw:["따뜻","포근","아늑","베이지","크림","브라운","우드"], pal:6 }, // 크림 브라운
+  { kw:["숲","자연","초록","싱그","풀","산","힐링"], pal:7 },     // 포레스트
+  { kw:["사랑","로맨","핑크","분홍","설렘","달콤","봄날"], pal:8 }, // 체리
+  { kw:["검정","블랙","시크","모던","도시","무채","심플블랙"], pal:9 }, // 차콜
+  { kw:["골드","고급","럭셔리","황금","가을","앤티크"], pal:10 },   // 골드 나이트
+  { kw:["보라","몽환","신비","우주","밤하늘","오묘"], pal:11 },    // 베리
+];
+const DESC_STYLE = [
+  { kw:["물결","웨이브","파도","흐르","잔물"], st:"waves" },
+  { kw:["번짐","몽환","은은","안개","뿌옇","스며","오로라"], st:"mesh" },
+  { kw:["도트","점","물방울","땡땡","포인트"], st:"dots" },
+  { kw:["동그","원형","방울","블롭","버블","곡선"], st:"blobs" },
+  { kw:["대각","사선","줄무늬","스트라이프","기하"], st:"diagonal" },
+  { kw:["심플","깔끔","단순","미니멀","그라데","그라디","부드러운색"], st:"gradient" },
+];
+function descMatch(text, table, key){
+  if(!text) return null;
+  for(const row of table){ if(row.kw.some(k=>text.includes(k))) return row[key]; }
+  return null;
+}
+function pickStyle(i){
+  const c=$("bgStyle").value; if(c!=="random") return c;
+  const d=descMatch($("bgDesc").value.trim(), DESC_STYLE, "st"); if(d) return d;
+  return BG_STYLES[i%BG_STYLES.length];
+}
+function pickPalette(i){
+  const c=$("palette").value; if(c!=="random") return parseInt(c,10);
+  const d=descMatch($("bgDesc").value.trim(), DESC_PALETTE, "pal"); if(d!==null) return d;
+  return i%PALETTES.length;
+}
+function assignBackground(i, reshuffle) {
+  const card = cards[i];
+  card.aiImg = null; // 디자인 배경으로 전환하면 AI 그림 제거
+  card.style = pickStyle(i); card.palette = pickPalette(i);
+  card.seed = reshuffle ? ((i+1)*977 + Math.floor(performance.now()) % 9973) : ((i+1)*2654435761 % 2147483647);
+  card.hasBg = true;
+}
+function generateAllBackgrounds(reshuffle) {
+  for (let i = 0; i < cards.length; i++) assignBackground(i, reshuffle);
+  renderEditors(); renderPreview();
+}
+$("genAllImages").addEventListener("click", () => { generateAllBackgrounds(false); toast("디자인 배경을 생성했어요."); });
+$("reshuffle").addEventListener("click", () => { generateAllBackgrounds(true); toast("배경을 다시 섞었어요."); });
+
+// ---- AI 그림 배경 (무료 · pollinations · 로컬 파일에서만 동작) ----
+function loadCrossImage(src) {
+  return new Promise((res, rej) => { const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => res(img); img.onerror = rej; img.src = src; });
+}
+$("genAI").addEventListener("click", async () => {
+  const base = $("bgDesc").value.trim();
+  if (!base) { toast("먼저 배경 칸에 원하는 그림을 적어주세요. 예: 엄마와 아이, 따뜻한 만화풍"); $("bgDesc").focus(); return; }
+  if (!cards.length) { toast("먼저 '구성 생성'으로 카드를 만들거나 JSON을 불러오세요."); return; }
+  const btn = $("genAI"); btn.disabled = true;
+  const prompt = base + ", soft illustration, warm colors, no text, no letters, no words";
+  let failed = 0;
+  for (let i = 0; i < cards.length; i++) {
+    $("aiStatus").textContent = `AI 그림 생성 중… (${i + 1}/${cards.length})`;
+    try {
+      const seed = (i + 1) * 7919 % 100000;
+      const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(prompt) + `?width=1080&height=1350&nologo=true&seed=${seed}`;
+      const img = await loadCrossImage(url);
+      cards[i].aiImg = img; cards[i].hasBg = true;
+      if (i === current) renderPreview();
+    } catch (e) { failed++; }
+  }
+  renderEditors(); renderPreview();
+  $("aiStatus").textContent = failed
+    ? `${cards.length - failed}장 완료 · ${failed}장 실패 (index.html을 더블클릭해 열었는지 확인)`
+    : "AI 그림 배경 완료!";
+  btn.disabled = false;
+});
+
+// ===================================================================
+// 배경 그리기
+// ===================================================================
+function drawCover(ctx, img) {
+  const scale = Math.max(CANVAS_W / img.width, CANVAS_H / img.height);
+  const dw = img.width * scale, dh = img.height * scale;
+  ctx.drawImage(img, (CANVAS_W - dw) / 2, (CANVAS_H - dh) / 2, dw, dh);
+}
+function drawBackground(ctx, card) {
+  if (card.aiImg) { drawCover(ctx, card.aiImg); return; }
+  const pal = PALETTES[card.palette] || PALETTES[0];
+  const r = rng(card.seed); const c = pal.colors;
+  ctx.fillStyle = c[c.length-1]; ctx.fillRect(0,0,CANVAS_W,CANVAS_H);
+  const W = CANVAS_W, H = CANVAS_H;
+  switch (card.style) {
+    case "gradient": {
+      const ang=r()*Math.PI, x=Math.cos(ang), y=Math.sin(ang);
+      const g=ctx.createLinearGradient(W/2-x*W,H/2-y*H,W/2+x*W,H/2+y*H);
+      c.forEach((col,i)=>g.addColorStop(i/(c.length-1),col)); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); break;
+    }
+    case "mesh": {
+      const g0=ctx.createLinearGradient(0,0,0,H); g0.addColorStop(0,c[0]); g0.addColorStop(1,c[c.length-1]); ctx.fillStyle=g0; ctx.fillRect(0,0,W,H);
+      for(let i=0;i<6;i++){const cx=r()*W,cy=r()*H,rad=(0.3+r()*0.5)*W,col=c[Math.floor(r()*c.length)];
+        const rg=ctx.createRadialGradient(cx,cy,0,cx,cy,rad); rg.addColorStop(0,hexA(col,0.55)); rg.addColorStop(1,hexA(col,0)); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);} break;
+    }
+    case "waves": {
+      const g0=ctx.createLinearGradient(0,0,0,H); g0.addColorStop(0,c[0]); g0.addColorStop(1,c[c.length-1]); ctx.fillStyle=g0; ctx.fillRect(0,0,W,H);
+      for(let b=0;b<5;b++){const yBase=(H/5)*(b+0.4)+r()*120,amp=40+r()*90,col=c[b%c.length]; ctx.fillStyle=hexA(col,0.5);
+        ctx.beginPath(); ctx.moveTo(0,yBase); for(let x=0;x<=W;x+=20)ctx.lineTo(x,yBase+Math.sin(x/160+b+r()*0.5)*amp);
+        ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();} break;
+    }
+    case "dots": {
+      const g0=ctx.createLinearGradient(0,0,W,H); g0.addColorStop(0,c[0]); g0.addColorStop(1,c[Math.min(1,c.length-1)]); ctx.fillStyle=g0; ctx.fillRect(0,0,W,H);
+      const step=90; for(let y=step/2;y<H;y+=step)for(let x=step/2;x<W;x+=step){const rad=6+r()*20; ctx.fillStyle=hexA(c[Math.floor(r()*c.length)],0.35);
+        ctx.beginPath(); ctx.arc(x+(r()-0.5)*20,y+(r()-0.5)*20,rad,0,Math.PI*2); ctx.fill();} break;
+    }
+    case "blobs": {
+      const g0=ctx.createLinearGradient(0,0,0,H); g0.addColorStop(0,shade(c[0],10)); g0.addColorStop(1,c[c.length-1]); ctx.fillStyle=g0; ctx.fillRect(0,0,W,H);
+      for(let i=0;i<5;i++){const cx=r()*W,cy=r()*H*0.7,rad=120+r()*260; ctx.fillStyle=hexA(c[Math.floor(r()*c.length)],0.4); ctx.beginPath(); ctx.arc(cx,cy,rad,0,Math.PI*2); ctx.fill();} break;
+    }
+    case "diagonal": {
+      const g0=ctx.createLinearGradient(0,0,W,H); g0.addColorStop(0,c[0]); g0.addColorStop(1,c[c.length-1]); ctx.fillStyle=g0; ctx.fillRect(0,0,W,H);
+      ctx.save(); ctx.translate(W/2,H/2); ctx.rotate(-Math.PI/4); const w=90;
+      for(let x=-W;x<W*1.5;x+=w*2){ctx.fillStyle=hexA(c[1%c.length],0.25); ctx.fillRect(x,-H,w,H*2);} ctx.restore(); break;
+    }
+  }
+}
+
+// ===================================================================
+// 카드 편집기
+// ===================================================================
+function renderEditors() {
+  const wrap = $("cardEditors"); wrap.innerHTML = "";
+  cards.forEach((card, i) => {
+    const el = document.createElement("div"); el.className = "editor";
+    const palName = PALETTES[card.palette] ? PALETTES[card.palette].name : "-";
+    const statusTxt = card.aiImg ? "🖼️ AI 그림" : (card.hasBg ? STYLE_KO[card.style] + " · " + palName : "");
+    el.innerHTML = `
+      <div class="eh"><span class="tag">카드 ${i + 1}</span>
+        <span class="status" data-status="${i}">${statusTxt}</span></div>
+      <label>헤드라인 (큰 글자, 줄바꿈 가능)</label>
+      <textarea rows="2" data-f="headline" data-i="${i}">${escapeHtml(card.headline)}</textarea>
+      <label>보조 문구</label>
+      <input class="input" type="text" data-f="sub" data-i="${i}" value="${escapeAttr(card.sub)}">
+      <div class="mini-row">
+        <button class="mini" data-gen="${i}">🎨 배경 바꾸기</button>
+        <button class="mini" data-view="${i}">👁️ 미리보기</button>
+      </div>`;
+    wrap.appendChild(el);
+  });
+  wrap.querySelectorAll("[data-f]").forEach((inp) => inp.addEventListener("input", (e) => {
+    const t = e.target; cards[+t.dataset.i][t.dataset.f] = t.value; if (+t.dataset.i === current) renderPreview();
+  }));
+  wrap.querySelectorAll("[data-gen]").forEach((b) => b.addEventListener("click", () => {
+    const i = +b.dataset.gen; assignBackground(i, true);
+    setStatus(i, STYLE_KO[cards[i].style] + " · " + PALETTES[cards[i].palette].name); current = i; renderPreview();
+  }));
+  wrap.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => { current = +b.dataset.view; renderPreview(); }));
+}
+function setStatus(i, text){const el=document.querySelector(`[data-status="${i}"]`); if(el)el.textContent=text;}
+
+// ===================================================================
+// 미리보기 + Canvas 합성 (1080 x 1350)
+// ===================================================================
+function wrapLines(ctx, text, maxWidth) {
+  const lines = [];
+  (text || "").split("\n").forEach((para) => {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (!words.length) { lines.push(""); return; }
+    let line = words[0];
+    for (let i = 1; i < words.length; i++) { const t = line + " " + words[i]; if (ctx.measureText(t).width > maxWidth) { lines.push(line); line = words[i]; } else line = t; }
+    lines.push(line);
+  });
+  return lines;
+}
+function composeCard(card) {
+  const canvas = $("renderCanvas"); const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,CANVAS_W,CANVAS_H);
+  if (card.hasBg) drawBackground(ctx, card); else fillPlaceholderBg(ctx);
+  const grad = ctx.createLinearGradient(0,CANVAS_H*0.42,0,CANVAS_H);
+  grad.addColorStop(0,"rgba(0,0,0,0)"); grad.addColorStop(1,"rgba(0,0,0,0.78)");
+  ctx.fillStyle=grad; ctx.fillRect(0,CANVAS_H*0.42,CANVAS_W,CANVAS_H*0.58);
+  const marginX=80, maxTextW=CANVAS_W-marginX*2;
+  let fontSize=100, lines; ctx.textBaseline="alphabetic";
+  while(fontSize>=52){ctx.font=`800 ${fontSize}px "Pretendard","Malgun Gothic",sans-serif`; lines=wrapLines(ctx,card.headline,maxTextW); if(lines.length<=4)break; fontSize-=6;}
+  const lineH=fontSize*1.14, subSize=40, subGap=card.sub?subSize*1.7:0;
+  const blockH=lines.length*lineH+subGap; let y=CANVAS_H-96-blockH+lineH*0.8;
+  ctx.shadowColor="rgba(0,0,0,0.55)"; ctx.shadowBlur=14; ctx.shadowOffsetY=3;
+  ctx.font=`800 ${fontSize}px "Pretendard","Malgun Gothic",sans-serif`; ctx.fillStyle="#fff";
+  lines.forEach(ln=>{ctx.fillText(ln,marginX,y); y+=lineH;}); ctx.shadowColor="transparent";
+  if(card.sub){ctx.font=`500 ${subSize}px "Pretendard","Malgun Gothic",sans-serif`; ctx.fillStyle="rgba(255,255,255,0.88)"; ctx.fillText(card.sub,marginX,y+subSize*0.4);}
+  ctx.font=`600 30px "Malgun Gothic",sans-serif`; ctx.fillStyle="rgba(255,255,255,0.7)"; ctx.textAlign="right";
+  ctx.fillText(`${current+1} / ${cards.length}`, CANVAS_W-marginX, 90); ctx.textAlign="left";
+  return canvas;
+}
+function fillPlaceholderBg(ctx){const g=ctx.createLinearGradient(0,0,CANVAS_W,CANVAS_H); g.addColorStop(0,"#2a2140"); g.addColorStop(1,"#402036"); ctx.fillStyle=g; ctx.fillRect(0,0,CANVAS_W,CANVAS_H);}
+
+function renderPreview() {
+  const stage = $("stage");
+  const old = stage.querySelector("img"); if (old) old.remove();
+  if (!cards.length) { $("placeholder").style.display = "grid"; renderDots(); $("downloadActions").hidden = true; return; }
+  $("placeholder").style.display = "none";
+  current = Math.max(0, Math.min(current, cards.length - 1));
+  composeCard(cards[current]);
+  const img = new Image(); img.src = $("renderCanvas").toDataURL("image/png"); img.alt = "카드 " + (current + 1);
+  stage.insertBefore(img, $("prev"));
+  renderDots(); $("downloadActions").hidden = false;
+}
+function renderDots() {
+  const dots = $("dots"); dots.innerHTML = "";
+  cards.forEach((_, i) => { const b = document.createElement("button"); b.className = "dot" + (i === current ? " active" : "");
+    b.addEventListener("click", () => { current = i; renderPreview(); }); dots.appendChild(b); });
+}
+$("prev").addEventListener("click", () => { if (!cards.length) return; current = (current - 1 + cards.length) % cards.length; renderPreview(); });
+$("next").addEventListener("click", () => { if (!cards.length) return; current = (current + 1) % cards.length; renderPreview(); });
+
+// ===================================================================
+// 다운로드 (PNG / ZIP)
+// ===================================================================
+function canvasToBlob(canvas){return new Promise((res)=>canvas.toBlob(res,"image/png"));}
+function downloadBlob(blob, filename){const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+$("dlOne").addEventListener("click", async () => { if(!cards.length)return; composeCard(cards[current]); const b=await canvasToBlob($("renderCanvas")); downloadBlob(b,`card_${current+1}.png`); });
+$("dlAll").addEventListener("click", async () => {
+  if (!cards.length) return;
+  const btn = $("dlAll"); btn.disabled = true; btn.textContent = "저장 중…";
+  try {
+    const files = []; const saved = current;
+    for (let i = 0; i < cards.length; i++) { current = i; composeCard(cards[i]); const blob = await canvasToBlob($("renderCanvas")); files.push({ name: `card_${i+1}.png`, data: new Uint8Array(await blob.arrayBuffer()) }); }
+    current = saved;
+    downloadBlob(new Blob([buildZip(files)], { type: "application/zip" }), "instagram_cards.zip");
+    toast("ZIP 저장 완료!");
+  } finally { btn.disabled = false; btn.textContent = "⬇️ 전체 저장 (ZIP)"; }
+});
+
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1; t[n]=c>>>0;} return t; })();
+function crc32(bytes){let c=0xffffffff; for(let i=0;i<bytes.length;i++)c=CRC_TABLE[(c^bytes[i])&0xff]^(c>>>8); return (c^0xffffffff)>>>0;}
+function buildZip(files){
+  const enc=new TextEncoder(); const chunks=[],central=[]; let offset=0;
+  const u16=n=>new Uint8Array([n&0xff,(n>>>8)&0xff]); const u32=n=>new Uint8Array([n&0xff,(n>>>8)&0xff,(n>>>16)&0xff,(n>>>24)&0xff]);
+  for(const f of files){const nb=enc.encode(f.name),crc=crc32(f.data),size=f.data.length;
+    const local=concat([u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(size),u32(size),u16(nb.length),u16(0),nb,f.data]); chunks.push(local);
+    const cen=concat([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(size),u32(size),u16(nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),nb]); central.push(cen); offset+=local.length;}
+  const cb=concat(central); const end=concat([u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cb.length),u32(offset),u16(0)]);
+  return concat([...chunks,cb,end]);
+}
+function concat(arrs){let len=0; for(const a of arrs)len+=a.length; const out=new Uint8Array(len); let p=0; for(const a of arrs){out.set(a,p); p+=a.length;} return out;}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.key === "ArrowLeft") $("prev").click();
+  if (e.key === "ArrowRight") $("next").click();
+});
+</script>
+</body>
+</html>
